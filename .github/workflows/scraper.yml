@@ -2,6 +2,21 @@ name: Downloader
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: 'update 更新仓库，all 测试自动换源，其余选项测试单个渠道'
+        type: choice
+        default: update
+        options:
+          - update
+          - all
+          - cat
+          - tmp
+          - gofile
+          - buzz
+          - viking
+          - wss
+          - rano
 
 permissions:
   contents: write
@@ -59,19 +74,25 @@ jobs:
 
       - name: Install downloader and browser dependencies
         run: |
-          python -m pip install requests beautifulsoup4 py7zr resend \
-            playwright==1.64.1 playwright-stealth==2.0.3
+          python -m pip install requests beautifulsoup4 py7zr resend playwright==1.64.1
           python -m playwright install --with-deps --only-shell chromium
 
       - name: Configure Git identity
+        if: inputs.mode == 'update'
         run: |
           git config --local user.name "blleng"
           git config --local user.email "lengbl@outlook.com"
 
       - name: Run downloader
         env:
+          RUN_MODE: ${{ inputs.mode }}
           ECONOMIST_REPO_DIR: ${{ github.workspace }}
           RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
           RESEND_FROM: ${{ secrets.RESEND_FROM }}
           RESEND_TO: ${{ secrets.RESEND_TO }}
-        run: python -u "$RUNNER_TEMP/scrape.py"
+        run: |
+          if [[ "$RUN_MODE" == update ]]; then
+            python -u "$RUNNER_TEMP/scrape.py"
+          else
+            python -u "$RUNNER_TEMP/scrape.py" --download-only "$RUN_MODE"
+          fi
